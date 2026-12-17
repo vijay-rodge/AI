@@ -1,108 +1,63 @@
 
-# Assignment 3: A* Search - 8 Puzzle Problem
+# Group A - Assignment 3: A* Search for 8-Puzzle
+import heapq                 # Priority queue
 
-import heapq
+start = (1, 2, 3, 4, 0, 6, 7, 5, 8) # 0 is the blank tile
+goal = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
-# Initial and goal states
-start = (1, 2, 3,
-         4, 0, 6,
-         7, 5, 8)
-
-goal = (1, 2, 3,
-        4, 5, 6,
-        7, 8, 0)
-
-
-# Calculate Manhattan Distance
 def heuristic(state):
-    distance = 0
+    total = 0
+    for i, tile in enumerate(state):
+        if tile != 0:         # Ignore blank tile
+            target = goal.index(tile)
+            total += abs(i // 3 - target // 3) + abs(i % 3 - target % 3)
+    return total                # Manhattan distance
 
-    for i in range(9):
-        if state[i] != 0:
-            goal_index = goal.index(state[i])
+frontier = [(heuristic(start), 0, start)] # (f = g+h, g, state)
+cost = {start: 0}            # Best moves known to each state
+parent = {start: None}       # Previous state for path recovery
 
-            x1, y1 = divmod(i, 3)
-            x2, y2 = divmod(goal_index, 3)
+while frontier:
+    f, g, state = heapq.heappop(frontier)
 
-            distance += abs(x1 - x2) + abs(y1 - y2)
+    if g != cost[state]:     # Ignore an outdated queue entry
+        continue
 
-    return distance
+    if state == goal:       # Goal reached
+        break
 
+    blank = state.index(0)           # Locate the empty space
+    r, c = divmod(blank, 3)           # Current row and column
 
-# Generate neighboring states
-def get_neighbors(state):
-    neighbors = []
-    zero = state.index(0)
-
-    row, col = divmod(zero, 3)
-
-    moves = [(0, 1), (0, -1), (1, 0), (-1, 0)]
-
-    for dx, dy in moves:
-        nr, nc = row + dx, col + dy
+    for dr, dc in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+        nr, nc = r + dr, c + dc
 
         if 0 <= nr < 3 and 0 <= nc < 3:
-            new_pos = nr * 3 + nc
+            nxt = nr * 3 + nc
+            board = list(state)
+            board[blank], board[nxt] = board[nxt], board[blank]
+            neighbor = tuple(board)
+            new_g = g + 1
 
-            new_state = list(state)
-            new_state[zero], new_state[new_pos] = (
-                new_state[new_pos], new_state[zero]
-            )
+            if new_g < cost.get(neighbor, float("inf")):
+                cost[neighbor] = new_g
+                parent[neighbor] = state
+                heapq.heappush(frontier, (new_g + heuristic(neighbor), new_g, neighbor))
 
-            neighbors.append(tuple(new_state))
+if goal in parent:
+    path = []
+    current = goal
 
-    return neighbors
+    while current is not None:
+        path.append(current)
+        current = parent[current]
 
+    path.reverse()
+    print("Solution found! Moves:", len(path) - 1)
 
-# A* Search Algorithm
-def astar(start):
-    pq = []
-    heapq.heappush(pq, (heuristic(start), 0, start))
-
-    visited = set()
-    parent = {start: None}
-
-    while pq:
-        f, g, current = heapq.heappop(pq)
-
-        if current in visited:
-            continue
-
-        visited.add(current)
-
-        if current == goal:
-            path = []
-
-            while current is not None:
-                path.append(current)
-                current = parent[current]
-
-            return path[::-1]
-
-        for neighbor in get_neighbors(current):
-            if neighbor not in visited:
-                new_g = g + 1
-
-                if neighbor not in parent:
-                    parent[neighbor] = current
-                    heapq.heappush(
-                        pq,
-                        (new_g + heuristic(neighbor), new_g, neighbor)
-                    )
-
-    return None
-
-
-# Display solution
-path = astar(start)
-
-if path:
-    print("Solution Found!")
-    print("Total Moves:", len(path) - 1)
-
-    for state in path:
+    for step, state in enumerate(path):
+        print("Step", step)
         for i in range(0, 9, 3):
-            print(state[i:i+3])
-        print()
+            print(*("_" if n == 0 else n for n in state[i:i + 3]))
 else:
-    print("No Solution Found")
+    print("No solution found.")

@@ -1,48 +1,46 @@
 
-# Assignment 1: BFS - Robot Path Planning
-
+# Group B - Assignment 1: Robot Path Planning using BFS
 from collections import deque
 
 grid = [
-    ['S', '.', '.', '.'],
-    ['#', '#', '.', '#'],
-    ['.', '.', '.', '.'],
-    ['.', '#', '#', 'G']
+    ["S", ".", "#", "."],
+    [".", ".", "#", "."],
+    ["#", ".", ".", "."],
+    [".", "#", ".", "G"]
 ]
 
-start = (0, 0)
-goal = (3, 3)
+start, goal = (0, 0), (3, 3)
+queue = deque([[start]])            # Queue of possible paths
+visited = {start}             # Already discovered locations
+moves = [(0, 1), (1, 0), (0, -1), (-1, 0)] # R, D, L, U
+solution = None
 
-def bfs(start, goal):
-    queue = deque([[start]])
-    visited = {start}
+while queue:
+    path = queue.popleft()        # Take oldest path
+    row, col = path[-1]         # Last cell of that path
 
-    while queue:
-        path = queue.popleft()
-        x, y = path[-1]
+    if (row, col) == goal:
+        solution = path
+        break
 
-        if (x, y) == goal:
-            return path
+    for dr, dc in moves:
+        nr, nc = row + dr, col + dc
 
-        moves = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+        if 0 <= nr < 4 and 0 <= nc < 4: # Inside map
+            if grid[nr][nc] != "#" and (nr, nc) not in visited:
+                visited.add((nr, nc))
+                queue.append(path + [(nr, nc)])
 
-        for dx, dy in moves:
-            nx, ny = x + dx, y + dy
+if solution is not None:
+    print("Shortest path:", solution)
+    print("Total moves:", len(solution) - 1)
 
-            if 0 <= nx < 4 and 0 <= ny < 4:
-                if grid[nx][ny] != '#' and (nx, ny) not in visited:
-                    visited.add((nx, ny))
-                    queue.append(path + [(nx, ny)])
+    for r, c in solution:
+        if grid[r][c] == ".":
+            grid[r][c] = "*"   # Mark path without changing S/G
 
-    return None
-
-
-path = bfs(start, goal)
-
-if path:
-    print("Path Found:")
-    for position in path:
-        print(position)
-    print("Total Steps:", len(path) - 1)
+    print("Path on grid:")
+    for row in grid:
+        print(" ".join(row))
 else:
-    print("No Path Found")
+    print("No path found.")

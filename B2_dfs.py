@@ -1,34 +1,50 @@
 
-# Assignment 2: DFS - Water Jug Problem
+# Group B - Assignment 2: Maze Solving using DFS
 
-def dfs(a, b, target, visited):
-    if (a, b) in visited:
-        return False
+maze = [
+    ["S", ".", ".", "#"],
+    [".", "#", ".", "."],
+    [".", ".", "#", "#"],
+    ["#", ".", ".", "G"]
+]
 
-    visited.add((a, b))
+rows, cols = len(maze), len(maze[0])
+visited = set()           # Cells already explored
+path = []               # Current route, including backtracking
 
-    print(a, b)
+def dfs(row, col):
+    if not (0 <= row < rows and 0 <= col < cols):
+        return False        # Outside maze
 
-    if a == target or b == target:
-        return True
+    if maze[row][col] == "#" or (row, col) in visited:
+        return False        # Wall or already explored
 
-    next_states = [
-        (4, b),
-        (a, 3),
-        (0, b),
-        (a, 0),
-        (a - min(a, 3 - b), b + min(a, 3 - b)),
-        (a + min(b, 4 - a), b - min(b, 4 - a))
-    ]
+    visited.add((row, col))
+    path.append((row, col))
 
-    for x, y in next_states:
-        if dfs(x, y, target, visited):
-            return True
+    print("Visiting:", (row, col))
 
+    if maze[row][col] == "G":
+        return True           # Goal reached
+
+    for dr, dc in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+        if dfs(row + dr, col + dc):
+            return True            # Keep successful route
+
+    print("Backtracking from:", (row, col))
+    path.pop()            # Remove unsuccessful cell from route
     return False
 
+if dfs(0, 0):
+    print("Path found:", path)
+    print("Total moves:", len(path) - 1)
 
-visited = set()
+    for row, col in path:
+        if maze[row][col] == ".":
+            maze[row][col] = "*"
 
-if not dfs(0, 0, 2, visited):
-    print("Solution Not Found")
+    print("Final maze:")
+    for row in maze:
+        print(" ".join(row))
+else:
+    print("No path found.")
